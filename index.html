@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>DUEL LOG</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--line:#26364d;--muted:#91a2ba;--text:#edf3fb;--accent:#68a6ff;--good:#50d6a0;--bad:#ff7185}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:24px 18px 14px;max-width:1100px;margin:auto}h1{margin:0;font-size:26px;letter-spacing:.12em}header p{color:var(--muted);margin:6px 0}
+nav{display:flex;gap:8px;overflow:auto;padding:10px 18px;max-width:1100px;margin:auto}
+nav button,.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:10px}
+nav button.active,.primary{background:var(--accent);color:#081426;border-color:var(--accent);font-weight:700}
+main{max-width:1100px;margin:auto;padding:12px 18px 40px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}.metric{font-size:28px;font-weight:750;margin-top:8px}.muted{color:var(--muted)}label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0d1727;color:var(--text);font:inherit}
+textarea{min-height:85px}form .grid{gap:10px}button{cursor:pointer}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);font-size:13px}
+.hidden{display:none}.win{color:var(--good)}.loss{color:var(--bad)}.section-title{margin:8px 0 14px}
+</style>
+</head>
+<body>
+<header><h1>DUEL LOG</h1><p>MASTER DUEL · PERSONAL TRACKER</p></header>
+<nav id="tabs">
+<button class="active" data-page="dashboard">Dashboard</button><button data-page="records">Records</button><button data-page="decks">Decks</button><button data-page="stats">Stats</button>
+</nav>
+<main>
+<section id="dashboard"><h2 class="section-title">Overview</h2><div class="grid">
+<div class="card"><div class="muted">TOTAL DUELS</div><div class="metric" id="total">0</div></div>
+<div class="card"><div class="muted">WIN RATE</div><div class="metric" id="rate">—</div></div>
+<div class="card"><div class="muted">WINS / LOSSES</div><div class="metric" id="wl">0 / 0</div></div>
+<div class="card"><div class="muted">DECKS</div><div class="metric" id="deckcount">0</div></div></div>
+<div class="card"><h3>Recent duels</h3><div id="recent" class="muted">No records yet.</div></div></section>
+<section id="records" class="hidden"><h2>New duel record</h2><div class="card"><form id="recordForm">
+<div class="grid"><div><label>Date & time</label><input id="date" type="datetime-local" required></div><div><label>Format</label><select id="format"><option>Ranked</option><option>Casual</option><option>イベント</option><option>デュエリストカップ</option><option>ルーム</option><option>フレンド</option><option>その他</option></select></div>
+<div><label>Result</label><select id="result"><option value="win">Win</option><option value="loss">Loss</option><option value="draw">Draw</option></select></div><div><label>Your deck</label><select id="mydeck"><option value="">未設定</option></select></div>
+<div><label>First / Second</label><select id="turn"><option>先攻</option><option>後攻</option><option>不明</option></select></div><div><label>Opponent deck</label><input id="opdeck" placeholder="相手デッキ"></div>
+<div><label>決着方法</label><select id="finish"><option>通常</option><option>サレンダー</option><option>時間切れ</option><option>その他</option></select></div><div><label>対戦時間（分）</label><input id="duration" type="number" min="0" placeholder="任意"></div>
+<div><label>ランク / レート</label><input id="rank" placeholder="任意"></div></div>
+<label>Memo</label><textarea id="memo" placeholder="プレイ内容や反省点など"></textarea><div class="actions"><button class="btn primary" type="submit">Save record</button></div></form></div>
+<div class="card"><h3>All records</h3><div id="recordlist" class="muted">No records yet.</div></div></section>
+<section id="decks" class="hidden"><h2>Deck manager</h2><div class="card"><form id="deckForm"><label>Deck name</label><input id="deckname" required placeholder="デッキ名"><label>Card list（1行に1枚。枚数表記も可）</label><textarea id="cards" placeholder="青眼の白龍 x3&#10;灰流うらら x3"></textarea><label>Memo</label><textarea id="deckmemo" placeholder="構築メモ"></textarea><div class="actions"><button class="btn primary">Add deck</button></div></form></div><div id="decklist"></div></section>
+<section id="stats" class="hidden"><h2>Statistics</h2><div class="card" id="statsbody">対戦記録を追加すると統計が表示されます。</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let data=JSON.parse(localStorage.getItem('duelLogData')||'{"records":[],"decks":[]}');
+const save=()=>localStorage.setItem('duelLogData',JSON.stringify(data));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+function render(){
+ const r=data.records,w=r.filter(x=>x.result==='win').length,l=r.filter(x=>x.result==='loss').length;
+ $('total').textContent=r.length;$('rate').textContent=pct(w,w+l);$('wl').textContent=w+' / '+l;$('deckcount').textContent=data.decks.length;
+ const rows=r.slice().reverse().slice(0,5);$('recent').innerHTML=rows.length?rows.map(x=>`<p>${esc(x.date.replace('T',' '))} · <b class="${x.result==='win'?'win':x.result==='loss'?'loss':''}">${esc(x.result.toUpperCase())}</b> · ${esc(x.mydeck||'未設定')} vs ${esc(x.opdeck||'不明')}</p>`).join(''):'No records yet.';
+ $('recordlist').innerHTML=r.length?`<table><tr><th>日時</th><th>結果</th><th>形式</th><th>自分</th><th>相手</th><th></th></tr>${r.slice().reverse().map(x=>`<tr><td>${esc(x.date.replace('T',' '))}</td><td>${esc(x.result)}</td><td>${esc(x.format)}</td><td>${esc(x.mydeck)}</td><td>${esc(x.opdeck)}</td><td><button class="btn" onclick="delRecord('${x.id}')">削除</button></td></tr>`).join('')}</table>`:'No records yet.';
+ $('mydeck').innerHTML='<option value="">未設定</option>'+data.decks.map(d=>`<option>${esc(d.name)}</option>`).join('');
+ $('decklist').innerHTML=data.decks.map(d=>`<div class="card"><b>${esc(d.name)}</b><p class="muted">${esc(d.cards).replace(/\n/g,'<br>')}</p><p>${esc(d.memo)}</p><button class="btn" onclick="delDeck('${d.id}')">削除</button></div>`).join('')||'<p class="muted">デッキはまだありません。</p>';
+ const by=(key)=>{let m={};r.forEach(x=>{let k=x[key]||'不明';m[k]??={w:0,n:0};if(x.result!=='draw'){m[k].n++;if(x.result==='win')m[k].w++;}});return Object.entries(m).map(([k,v])=>`<p>${esc(k)}：${pct(v.w,v.n)}（${v.n}戦）</p>`).join('')};
+ $('statsbody').innerHTML=`<h3>先攻・後攻別</h3>${by('turn')}<h3>対戦形式別</h3>${by('format')}<h3>自分のデッキ別</h3>${by('mydeck')}<h3>相手デッキ別</h3>${by('opdeck')}`;
+}
+window.delRecord=id=>{data.records=data.records.filter(x=>x.id!==id);save();render()};
+window.delDeck=id=>{data.decks=data.decks.filter(x=>x.id!==id);save();render()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');['dashboard','records','decks','stats'].forEach(p=>$(p).classList.toggle('hidden',p!==b.dataset.page));});
+$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+$('recordForm').onsubmit=e=>{e.preventDefault();data.records.push({id:crypto.randomUUID(),date:$('date').value,format:$('format').value,result:$('result').value,mydeck:$('mydeck').value,turn:$('turn').value,opdeck:$('opdeck').value,finish:$('finish').value,duration:$('duration').value,rank:$('rank').value,memo:$('memo').value});save();e.target.reset();$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);render()};
+$('deckForm').onsubmit=e=>{e.preventDefault();data.decks.push({id:crypto.randomUUID(),name:$('deckname').value,cards:$('cards').value,memo:$('deckmemo').value});save();e.target.reset();render()};
+render();
+</script></body></html>
