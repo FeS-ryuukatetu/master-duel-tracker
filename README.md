@@ -1,13 +1,11 @@
-# DUEL LOG
-Master Duel Personal Tracker
+# MD tracker
+遊戯王マスターデュエル向けの個人用対戦記録・デッキ管理アプリです。
 
-## GitHub Pages
-1. Upload `index.html` to the repository root.
-2. Open Settings → Pages.
-3. Under Build and deployment, select Deploy from a branch.
-4. Select `main` and `/ (root)`, then Save.
+## 公開方法
+このフォルダ内のファイルをすべてGitHubリポジトリのルートにアップロードしてください。
 
-## Data and privacy
-Duel records and deck lists are stored in the browser's localStorage on the device. This prototype does not send those records to a server. Clearing Safari website data may erase them. Export/backup is not yet implemented.
+## データについて
+対戦記録とデッキ情報は、利用しているブラウザの `localStorage` に保存されます。サーバーには送信されません。ブラウザのデータを消去すると記録も消えるため、バックアップ機能の追加をおすすめします。
 
-Card lists support manual entry and bulk paste (one card per line). Card database search is not included in this prototype.
+## アイコン
+`apple-touch-icon.png` はiPhoneのホーム画面用、`favicon.png` はブラウザ用、`icon-512.png` はWebアプリ用です。
